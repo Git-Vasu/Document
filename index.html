@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Gemini Document AI</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; line-height: 1.6; background: #f4f4f9; }
+        #chat-box { height: 300px; border: 1px solid #ccc; overflow-y: scroll; padding: 10px; background: white; margin-bottom: 10px; border-radius: 8px; }
+        .input-group { display: flex; gap: 10px; margin-top: 10px; }
+        input[type="text"] { flex-grow: 1; padding: 10px; border-radius: 4px; border: 1px solid #ddd; }
+        button { padding: 10px 20px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; }
+        button:disabled { background: #ccc; }
+    </style>
+</head>
+<body>
+    <h2>📄 Document AI Agent</h2>
+    
+    <div style="margin-bottom: 20px;">
+        <input type="file" id="fileInput">
+        <button onclick="uploadFile()" id="uploadBtn">Upload Document</button>
+        <p id="status" style="font-size: 0.8em; color: green;"></p>
+    </div>
+
+    <div id="chat-box"></div>
+
+    <div class="input-group">
+        <input type="text" id="userInput" placeholder="Ask a question about the document..." disabled>
+        <button onclick="sendMessage()" id="sendBtn" disabled>Ask</button>
+    </div>
+
+    <script>
+        async function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            const status = document.getElementById('status');
+            if (!fileInput.files[0]) return alert("Select a file first!");
+
+            status.innerText = "Processing document... please wait.";
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            const res = await fetch('/upload', { method: 'POST', body: formData });
+            const data = await res.json();
+            
+            status.innerText = data.message;
+            document.getElementById('userInput').disabled = false;
+            document.getElementById('sendBtn').disabled = false;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('userInput');
+            const chatBox = document.getElementById('chat-box');
+            const text = input.value;
+            if (!text) return;
+
+            chatBox.innerHTML += `<p><strong>You:</strong> ${text}</p>`;
+            input.value = "";
+
+            const formData = new FormData();
+            formData.append('message', text);
+
+            const res = await fetch('/chat', { method: 'POST', body: formData });
+            const data = await res.json();
+            
+            chatBox.innerHTML += `<p><strong>AI:</strong> ${data.response}</p>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    </script>
+</body>
+</html>
